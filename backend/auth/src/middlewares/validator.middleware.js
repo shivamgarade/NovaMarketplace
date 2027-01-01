@@ -46,6 +46,14 @@ const registerUserValidations = [
     .trim()
     .notEmpty()
     .withMessage("Last name is required"),
+  body("role")
+    .optional({ values: "falsy" })
+    .isString()
+    .withMessage("Role must be a string")
+    .bail()
+    .trim()
+    .isIn(["user", "seller"])
+    .withMessage("Role must be either user or seller"),
   respondWithValidationErrors,
 ];
 

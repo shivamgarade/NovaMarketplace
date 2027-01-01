@@ -13,6 +13,7 @@ async function registerUser(req, res) {
       email,
       password,
       fullName: { firstName, lastName },
+      role
     } = req.body;
 
     const existingUser = await User.findOne({
@@ -39,6 +40,7 @@ async function registerUser(req, res) {
         firstName,
         lastName,
       },
+      role:role || "user", // default role is user if not provided
     });
 
     // token creation
