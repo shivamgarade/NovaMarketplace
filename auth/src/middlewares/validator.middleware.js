@@ -49,6 +49,42 @@ const registerUserValidations = [
   respondWithValidationErrors,
 ];
 
+const loginUserValidations = [
+  body("email")
+    .optional({ values: "falsy" })
+    .isString()
+    .withMessage("Email must be a string")
+    .bail()
+    .trim()
+    .toLowerCase()
+    .isEmail()
+    .withMessage("Invalid email address"),
+  body("username")
+    .optional({ values: "falsy" })
+    .isString()
+    .withMessage("Username must be a string")
+    .bail()
+    .trim()
+    .notEmpty()
+    .withMessage("Username cannot be empty"),
+  body().custom((_, { req }) => {
+    const email = req.body?.email;
+    const username = req.body?.username;
+    if (!email && !username) {
+      throw new Error("Either email or username is required");
+    }
+    return true;
+  }),
+  body("password")
+    .isString()
+    .withMessage("Password must be a string")
+    .bail()
+    .notEmpty()
+    .withMessage("Password is required"),
+  respondWithValidationErrors,
+];
+
 module.exports = {
   registerUserValidations,
+  loginUserValidations,
 };
