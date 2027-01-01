@@ -1,6 +1,8 @@
 const bcrypt = require("bcryptjs");
 const User = require("../models/user.model");
 const jwt = require("jsonwebtoken");
+const redis = require("../db/redis");
+const { extractToken } = require("../middlewares/auth.middleware");
 
 async function registerUser(req, res) {
   try {
@@ -166,15 +168,40 @@ async function getCurrentUser(req, res) {
   }
 }
 
-function logoutUser(req, res) {
-  res.clearCookie("token", {
-    httpOnly: true,
-    secure: true,
-  });
+async function logoutUser(req, res) {
+  try {
+    const token = extractToken(req);
 
-  return res.status(200).json({
-    message: "User logged out successfully",
-  });
+    if (token) {
+      let decoded;
+      try {
+        decoded = jwt.verify(token, process.env.JWT_SECRET);
+      } catch (error) {
+        // Ignore invalid/expired tokens so logout stays idempotent without polluting Redis.
+        decoded = null;
+      }
+
+      if (decoded?.exp) {
+        const ttl = decoded.exp - Math.floor(Date.now() / 1000);
+        if (ttl > 0) {
+          await redis.set(`blacklist:${token}`, "true", "EX", ttl);
+        }
+      }
+    }
+
+    res.clearCookie("token", {
+      httpOnly: true,
+      secure: true,
+    });
+
+    return res.status(200).json({
+      message: "User logged out successfully",
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
 }
 
 module.exports = {

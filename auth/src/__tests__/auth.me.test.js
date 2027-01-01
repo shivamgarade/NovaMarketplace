@@ -2,6 +2,7 @@ const jwt = require("jsonwebtoken");
 const request = require("supertest");
 const app = require("../app");
 const User = require("../models/user.model");
+const redis = require("../db/redis");
 
 describe("GET /auth/me", () => {
   const validUser = {
@@ -53,6 +54,18 @@ describe("GET /auth/me", () => {
     const res = await request(app)
       .get("/auth/me")
       .set("Cookie", "token=invalid-token");
+
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("returns 401 when the token is blacklisted in Redis", async () => {
+    const user = await User.create(validUser);
+    const token = signToken(user);
+    await redis.set(`blacklist:${token}`, "true", "EX", 3600);
+
+    const res = await request(app)
+      .get("/auth/me")
+      .set("Cookie", `token=${token}`);
 
     expect(res.statusCode).toBe(401);
   });
