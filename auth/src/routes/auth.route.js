@@ -21,4 +21,23 @@ router.get("/me", authMiddleware, authController.getCurrentUser);
 
 router.post("/logout", authController.logoutUser);
 
+router.get(
+  "/users/me/addresses",
+  authMiddleware,
+  authController.getUserAddresses
+);
+
+router.post(
+  "/users/me/addresses",
+  authMiddleware,
+  validators.addUserAddressValidations,
+  authController.addUserAddress
+);
+
+router.delete(
+  "/users/me/addresses/:addressId",
+  authMiddleware,
+  authController.deleteUserAddress
+);
+
 module.exports = router;
