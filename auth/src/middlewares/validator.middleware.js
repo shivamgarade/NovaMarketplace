@@ -84,7 +84,51 @@ const loginUserValidations = [
   respondWithValidationErrors,
 ];
 
+const addUserAddressValidations = [
+  body("street")
+    .isString()
+    .withMessage("Street must be a string")
+    .bail()
+    .trim()
+    .notEmpty()
+    .withMessage("Street is required"),
+  body("city")
+    .isString()
+    .withMessage("City must be a string")
+    .bail()
+    .trim()
+    .notEmpty()
+    .withMessage("City is required"),
+  body("state")
+    .isString()
+    .withMessage("State must be a string")
+    .bail()
+    .trim()
+    .notEmpty()
+    .withMessage("State is required"),
+  body("zip")
+    .isString()
+    .withMessage("Zip must be a string")
+    .bail()
+    .trim()
+    .notEmpty()
+    .withMessage("Zip is required"),
+  body("country")
+    .isString()
+    .withMessage("Country must be a string")
+    .bail()
+    .trim()
+    .notEmpty()
+    .withMessage("Country is required"),
+  body("isDefault")
+    .optional()
+    .isBoolean()
+    .withMessage("isDefault must be a boolean"),
+  respondWithValidationErrors,
+];
+
 module.exports = {
   registerUserValidations,
   loginUserValidations,
+  addUserAddressValidations,
 };

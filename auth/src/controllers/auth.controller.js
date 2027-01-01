@@ -1,4 +1,5 @@
 const bcrypt = require("bcryptjs");
+const mongoose = require("mongoose");
 const User = require("../models/user.model");
 const jwt = require("jsonwebtoken");
 const redis = require("../db/redis");
@@ -204,9 +205,116 @@ async function logoutUser(req, res) {
   }
 }
 
+async function getUserAddresses(req, res) {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(401).json({
+        message: "Unauthorized",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Addresses fetched successfully",
+      addresses: user.addresses,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+}
+
+async function addUserAddress(req, res) {
+  try {
+    const { street, city, state, zip, country, isDefault = false } = req.body;
+
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(401).json({
+        message: "Unauthorized",
+      });
+    }
+
+    const shouldBeDefault = Boolean(isDefault);
+    if (shouldBeDefault) {
+      user.addresses.forEach((address) => {
+        address.isDefault = false;
+      });
+    }
+
+    user.addresses.push({
+      street,
+      city,
+      state,
+      zip,
+      country,
+      isDefault: shouldBeDefault,
+    });
+
+    await user.save();
+
+    const addedAddress = user.addresses[user.addresses.length - 1];
+
+    return res.status(201).json({
+      message: "Address added successfully",
+      address: addedAddress,
+    });
+  } catch (error) {
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+}
+
+async function deleteUserAddress(req, res) {
+  try {
+    const { addressId } = req.params;
+
+    if (!mongoose.isValidObjectId(addressId)) {
+      return res.status(400).json({
+        message: "Invalid address ID",
+      });
+    }
+
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(401).json({
+        message: "Unauthorized",
+      });
+    }
+
+    const address = user.addresses.id(addressId);
+    if (!address) {
+      return res.status(404).json({
+        message: "Address not found",
+      });
+    }
+
+    address.deleteOne();
+    await user.save();
+
+    return res.status(200).json({
+      message: "Address deleted successfully",
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+}
+
 module.exports = {
   registerUser,
   loginUser,
   getCurrentUser,
   logoutUser,
+  getUserAddresses,
+  addUserAddress,
+  deleteUserAddress,
 };
