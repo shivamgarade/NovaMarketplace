@@ -22,7 +22,9 @@ describe("POST /auth/register", () => {
     expect(res.body.user.email).toBe(validUser.email);
     expect(res.body.user.password).toBeUndefined();
 
-    const savedUser = await User.findOne({ email: validUser.email });
+    const savedUser = await User.findOne({ email: validUser.email }).select(
+      "+password",
+    );
     expect(savedUser).not.toBeNull();
     expect(savedUser.password).toBeDefined();
     expect(savedUser.password).not.toBe(validUser.password);
